@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  role      String   // FARMER, BUYER, ADMIN
+  district  String?
+  village   String?
+  createdAt DateTime @default(now())
+
+  parcels   SurveyParcel[]
+  requests  BuyerRequest[]
+}
+
+model SurveyParcel {
+  id                 String   @id @default(uuid())
+  survey_number      String
+  village            String
+  mandal             String
+  district           String
+  area_acres         Float
+  polygon_coordinates String   // Stored as JSON string
+  
+  ownerId            String
+  owner              User     @relation(fields: [ownerId], references: [id])
+  
+  productionRecords  ProductionRecord[]
+}
+
+model Category {
+  id    String @id @default(uuid())
+  name  String @unique
+  crops Crop[]
+}
+
+model Crop {
+  id         String   @id @default(uuid())
+  name       String
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  
+  productionRecords ProductionRecord[]
+  demandData        DemandData[]
+  buyerRequests     BuyerRequest[]
+}
+
+model ProductionRecord {
+  id            String   @id @default(uuid())
+  parcelId      String
+  parcel        SurveyParcel @relation(fields: [parcelId], references: [id])
+  
+  cropId        String
+  crop          Crop     @relation(fields: [cropId], references: [id])
+  
+  acres         Float
+  expected_yield Float
+  start_date    DateTime
+  harvest_date  DateTime
+}
+
+model DemandData {
+  id              String @id @default(uuid())
+  district        String
+  cropId          String
+  crop            Crop   @relation(fields: [cropId], references: [id])
+  demand_quantity Float
+}
+
+model BuyerRequest {
+  id       String @id @default(uuid())
+  buyerId  String
+  buyer    User   @relation(fields: [buyerId], references: [id])
+  
+  cropId   String
+  crop     Crop   @relation(fields: [cropId], references: [id])
+  
+  district String
+  quantity Float
+  status   String // PENDING, ACCEPTED, REJECTED
+}
